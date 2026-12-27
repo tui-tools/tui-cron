@@ -405,3 +405,18 @@ func TestRunPartsScriptsOnAMachineWithNoCron(t *testing.T) {
 			running[0].Explain)
 	}
 }
+
+func TestApplyCronLogMatchesAnEscapedPercent(t *testing.T) {
+	jobs := []schedule.Job{
+		{Kind: schedule.KindCrontab, Owner: "root", Command: `/bin/save "$(date +\%F)"`},
+		{Kind: schedule.KindCrontab, Owner: "root", Command: `/bin/save "$(date +\%H)"`},
+	}
+	ApplyCronLog(jobs, ParseCronLog(
+		"2026-08-30T21:00:01+0000 demo CRON[41]: (root) CMD (/bin/save \"$(date +%F)\")\n"))
+	if jobs[0].Last.IsZero() {
+		t.Error("the run of a command with an escaped percent was not found")
+	}
+	if !jobs[1].Last.IsZero() {
+		t.Error("another command was credited with that run")
+	}
+}

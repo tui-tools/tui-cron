@@ -365,7 +365,13 @@ func logMatches(line LogLine, job schedule.Job) bool {
 	if line.Owner != "" && job.Owner != "" && line.Owner != job.Owner {
 		return false
 	}
-	return strings.TrimSpace(line.Command) == strings.TrimSpace(job.Command)
+	return loggedForm(line.Command) == loggedForm(job.Command)
+}
+
+// loggedForm is a command as cron logs it: the table writes `\%` for a literal
+// percent sign and the log prints `%`.
+func loggedForm(command string) string {
+	return strings.ReplaceAll(strings.TrimSpace(command), `\%`, "%")
 }
 
 // FilterLog keeps the lines of cron's log that name one job, newest last, and
