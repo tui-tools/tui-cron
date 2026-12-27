@@ -112,10 +112,10 @@ func TablePathFor(owner string) string { return TablePathIn(SpoolDir(), owner) }
 // read, not assumed.
 var unitCandidates = []string{"crond", "cron"}
 
-// journalUnits are the units cron's log is read from. Both names are passed
-// because journalctl is happy to be given a unit that has never logged
-// anything, and a machine can carry either.
-var journalUnits = []string{"cron", "crond"}
+// journalTags are the names cron logs under: "cron" and "CRON" on Debian,
+// "crond" and "CROND" with cronie. The log is read by tag and not by unit,
+// because journald can miss the unit of a process that exits at once.
+var journalTags = []string{"cron", "CRON", "crond", "CROND"}
 
 // journalLines bounds how much of cron's log one read pulls back. A busy
 // machine running a job every minute writes two lines a minute, so a week is
@@ -485,8 +485,8 @@ func (b *Backend) applyOutcomes(ctx context.Context, jobs []schedule.Job) {
 		return
 	}
 	argv := []string{"journalctl"}
-	for _, unit := range journalUnits {
-		argv = append(argv, "-u", unit)
+	for _, tag := range journalTags {
+		argv = append(argv, "-t", tag)
 	}
 	argv = append(argv, "--no-pager", "-o", "short-iso",
 		"-n", journalLines, "--since", journalSince)
@@ -542,8 +542,8 @@ func (b *Backend) Journal(ctx context.Context, job schedule.Job,
 		return "", fmt.Errorf("crontab: journalctl is not installed on this machine")
 	}
 	argv := []string{"journalctl"}
-	for _, unit := range journalUnits {
-		argv = append(argv, "-u", unit)
+	for _, tag := range journalTags {
+		argv = append(argv, "-t", tag)
 	}
 	argv = append(argv, "--no-pager", "-o", "short-iso",
 		"-n", journalLines, "--since", journalSince)
