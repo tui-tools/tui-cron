@@ -120,12 +120,10 @@ var journalUnits = []string{"cron", "crond"}
 // journalLines bounds how much of cron's log one read pulls back. A busy
 // machine running a job every minute writes two lines a minute, so a week is
 // a lot; what the screen needs is the most recent line per job.
+//
+// No --since next to it: before systemd 254, -n with --since returns the
+// oldest lines of the window, not the newest.
 const journalLines = "3000"
-
-// journalSince is how far back the outcome read looks. A job that has not run
-// in a week is a job whose last run is not on this screen, and saying so is
-// better than reading a month of journal to find out.
-const journalSince = "-7d"
 
 // searchPaths are the locations a non-root PATH commonly omits.
 var searchPaths = map[string][]string{
@@ -489,7 +487,7 @@ func (b *Backend) applyOutcomes(ctx context.Context, jobs []schedule.Job) {
 		argv = append(argv, "-u", unit)
 	}
 	argv = append(argv, "--no-pager", "-o", "short-iso",
-		"-n", journalLines, "--since", journalSince)
+		"-n", journalLines)
 	out, err := b.journal.Read(ctx, argv...)
 	if err != nil {
 		for i := range jobs {
@@ -546,7 +544,7 @@ func (b *Backend) Journal(ctx context.Context, job schedule.Job,
 		argv = append(argv, "-u", unit)
 	}
 	argv = append(argv, "--no-pager", "-o", "short-iso",
-		"-n", journalLines, "--since", journalSince)
+		"-n", journalLines)
 	out, err := b.journal.Read(ctx, argv...)
 	if err != nil {
 		return "", err
